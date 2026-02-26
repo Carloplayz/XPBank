@@ -1,0 +1,10 @@
+# XPBank Configuration
+settings:
+  # Maximum amount of XP that can be stored per player
+  max-storage: 10000
+  
+  # Whether to show notifications when XP is deposited/withdrawn
+  show-notifications: true
+  
+  # Command cooldown in seconds
+  command-cooldown: 5
