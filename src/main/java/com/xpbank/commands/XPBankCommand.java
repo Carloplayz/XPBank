@@ -1,10 +1,12 @@
 package com.xpbank.commands;
 
 import com.xpbank.XPBankPlugin;
+import com.xpbank.commands.subcommands.AdminSubcommand;
 import com.xpbank.commands.subcommands.DepositSubcommand;
 import com.xpbank.commands.subcommands.RepairSubcommand;
 import com.xpbank.commands.subcommands.StatusSubcommand;
 import com.xpbank.commands.subcommands.WithdrawSubcommand;
+import com.xpbank.utils.MessageUtils;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -33,6 +35,7 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
         registerSubCommand(new DepositSubcommand());
         registerSubCommand(new WithdrawSubcommand());
         registerSubCommand(new RepairSubcommand());
+        registerSubCommand(new AdminSubcommand());
     }
 
     private void registerSubCommand(SubCommand subCommand) {
@@ -40,9 +43,10 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
     }
 
     @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String[] args) {
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
+            String[] args) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage("This command can only be used by players.");
+            MessageUtils.sendError(sender, MessageUtils.getMessage("only-players"));
             return true;
         }
 
@@ -60,12 +64,12 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
             if (subCommand.hasPermission(sender)) {
                 subCommand.perform(player, args);
             } else {
-                player.sendMessage("You don't have permission to use this command.");
+                MessageUtils.sendError(player, MessageUtils.getMessage("no-permission"));
             }
         } else if (subCommandName.equals("help")) {
             sendHelpMessage(player);
         } else {
-            player.sendMessage("Unknown command. Use /xpbank help for available commands.");
+            MessageUtils.sendError(player, MessageUtils.getMessage("unknown-command"));
         }
 
         return true;
@@ -82,13 +86,14 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
     }
 
     @Override
-    public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, String[] args) {
+    public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
+            @NotNull String alias, String[] args) {
         if (args.length == 1) {
             List<String> completions = new ArrayList<>();
 
             for (String subCommandName : subCommands.keySet()) {
                 if (subCommandName.toLowerCase().startsWith(args[0].toLowerCase()) &&
-                    sender.hasPermission(subCommands.get(subCommandName).getPermission())) {
+                        sender.hasPermission(subCommands.get(subCommandName).getPermission())) {
                     completions.add(subCommandName);
                 }
             }
@@ -100,11 +105,22 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
             SubCommand subCommand = subCommands.get(subCommandName);
 
             if (subCommand != null) {
-                if (subCommand.getName().equals("deposit") || subCommand.getName().equals("withdraw")) {
-                    // For tab completion, we return "all" as an option
-                    // The user would type "all" but the syntax is "<amount> or all"
+                if (subCommand.getName().equals("deposit") || subCommand.getName().equals("withdraw")
+                        || subCommand.getName().equals("repair")) {
                     return Arrays.asList("all");
+                } else if (subCommand.getName().equals("admin")) {
+                    return Arrays.asList("add", "remove", "set", "check");
                 }
+            }
+        } else if (args.length == 3) {
+            String subCommandName = args[0].toLowerCase();
+            if (subCommandName.equals("deposit") || subCommandName.equals("withdraw")) {
+                if (!args[1].equalsIgnoreCase("all")) {
+                    return Arrays.asList("points", "levels");
+                }
+            } else if (subCommandName.equals("admin")) {
+                // Return null to let Bukkit auto-complete online player names
+                return null;
             }
         }
 

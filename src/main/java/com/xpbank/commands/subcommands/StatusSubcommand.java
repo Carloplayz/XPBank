@@ -35,10 +35,17 @@ public class StatusSubcommand implements SubCommand {
     public void perform(@NotNull Player player, String[] args) {
         // Calculate the player's total XP
         int currentXP = XPUtils.getCurrentExp(player);
-        int storedXP = XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().getStoredXP(player);
 
-        MessageUtils.sendInfo(player, "Current XP: " + currentXP);
-        MessageUtils.sendInfo(player, "Stored in bank: " + storedXP);
+        XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().getStoredXPAsync(player).thenAccept(storedXP -> {
+            org.bukkit.Bukkit.getScheduler().runTask(XPBankPlugin.getPlugin(XPBankPlugin.class), () -> {
+                String currentMsg = MessageUtils.getMessage("status.current").replace("{xp}",
+                        String.valueOf(currentXP));
+                String bankMsg = MessageUtils.getMessage("status.bank").replace("{total}", String.valueOf(storedXP));
+
+                MessageUtils.sendInfo(player, currentMsg);
+                MessageUtils.sendInfo(player, bankMsg);
+            });
+        });
     }
 
     @Override

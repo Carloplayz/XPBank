@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 public class DepositSubcommand implements SubCommand {
-    
+
     @Override
     public String getName() {
         return "deposit";
@@ -22,7 +22,7 @@ public class DepositSubcommand implements SubCommand {
 
     @Override
     public String getSyntax() {
-        return "/xpbank deposit <amount> or /xpbank deposit all";
+        return "/xpbank deposit <amount> <points|levels> or /xpbank deposit all";
     }
 
     @Override
@@ -32,7 +32,7 @@ public class DepositSubcommand implements SubCommand {
 
     @Override
     public void perform(@NotNull Player player, String[] args) {
-        if (args.length != 2) {
+        if (args.length < 2 || args.length > 3) {
             MessageUtils.sendError(player, "Usage: " + getSyntax());
             return;
         }
@@ -41,10 +41,47 @@ public class DepositSubcommand implements SubCommand {
         if (args[1].equalsIgnoreCase("all")) {
             amount = XPUtils.getCurrentExp(player);
         } else {
-            try {
-                amount = Integer.parseInt(args[1]);
-            } catch (NumberFormatException e) {
-                MessageUtils.sendError(player, "Please specify a valid number or 'all'.");
+            if (args.length != 3) {
+                MessageUtils.sendError(player, "Usage: " + getSyntax());
+                return;
+            }
+
+            String mode = args[2].toLowerCase();
+            if (mode.equals("levels") || mode.equals("level")) {
+                try {
+                    int levelsToDeposit = Integer.parseInt(args[1]);
+
+                    if (levelsToDeposit <= 0) {
+                        MessageUtils.sendError(player, MessageUtils.getMessage("invalid-number"));
+                        return;
+                    }
+
+                    if (player.getLevel() < levelsToDeposit) {
+                        MessageUtils.sendError(player,
+                                "You don't have enough levels! You only have " + player.getLevel() + " levels.");
+                        return;
+                    }
+
+                    int currentTotalXP = XPUtils.getCurrentExp(player);
+                    int currentLevel = player.getLevel();
+                    int targetLevel = currentLevel - levelsToDeposit;
+
+                    long targetXP = XPUtils.getExpAtLevel(targetLevel);
+                    amount = (int) (currentTotalXP - targetXP);
+
+                } catch (NumberFormatException e) {
+                    MessageUtils.sendError(player, MessageUtils.getMessage("invalid-number"));
+                    return;
+                }
+            } else if (mode.equals("points") || mode.equals("point")) {
+                try {
+                    amount = Integer.parseInt(args[1]);
+                } catch (NumberFormatException e) {
+                    MessageUtils.sendError(player, MessageUtils.getMessage("invalid-number"));
+                    return;
+                }
+            } else {
+                MessageUtils.sendError(player, "Please specify either 'points' or 'levels'.");
                 return;
             }
         }
@@ -55,14 +92,13 @@ public class DepositSubcommand implements SubCommand {
         }
 
         if (XPUtils.getCurrentExp(player) < amount) {
-            MessageUtils.sendError(player, "You don't have enough XP! You currently have " + XPUtils.getCurrentExp(player) + " XP.");
+            MessageUtils.sendError(player,
+                    "You don't have enough XP! You currently have " + XPUtils.getCurrentExp(player) + " XP.");
             return;
         }
 
-        boolean success = XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().depositXP(player, amount);
-        if (!success) {
-            MessageUtils.sendError(player, "Failed to deposit XP.");
-        }
+        // The XPManager now handles error/success messages for deposit natively
+        XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().depositXP(player, amount);
     }
 
     @Override

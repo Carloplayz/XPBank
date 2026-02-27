@@ -1,46 +1,60 @@
 package com.xpbank.utils;
 
+import com.xpbank.XPBankPlugin;
+import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
 
 public class MessageUtils {
 
-    // Color codes
-    public static final String PREFIX = "§6[§eXPBank§6] §r";
-    public static final String SUCCESS = "§a";
-    public static final String ERROR = "§c";
-    public static final String INFO = "§e";
-    public static final String WARNING = "§6";
-
-    public static void sendSuccess(Player player, String message) {
-        player.sendMessage(PREFIX + SUCCESS + message);
+    public static String getPrefix() {
+        XPBankPlugin plugin = XPBankPlugin.getPlugin(XPBankPlugin.class);
+        return format(plugin.getConfig().getString("messages.prefix", "&6[&eXPBank&6] &r"));
     }
 
-    public static void sendError(Player player, String message) {
-        player.sendMessage(PREFIX + ERROR + message);
+    public static String getSuccessColor() {
+        XPBankPlugin plugin = XPBankPlugin.getPlugin(XPBankPlugin.class);
+        return format(plugin.getConfig().getString("messages.success", "&a"));
     }
 
-    public static void sendInfo(Player player, String message) {
-        player.sendMessage(PREFIX + INFO + message);
+    public static String getErrorColor() {
+        XPBankPlugin plugin = XPBankPlugin.getPlugin(XPBankPlugin.class);
+        return format(plugin.getConfig().getString("messages.error", "&c"));
     }
 
-    public static void sendWarning(Player player, String message) {
-        player.sendMessage(PREFIX + WARNING + message);
+    public static String getInfoColor() {
+        XPBankPlugin plugin = XPBankPlugin.getPlugin(XPBankPlugin.class);
+        return format(plugin.getConfig().getString("messages.info", "&e"));
+    }
+
+    public static String getWarningColor() {
+        XPBankPlugin plugin = XPBankPlugin.getPlugin(XPBankPlugin.class);
+        return format(plugin.getConfig().getString("messages.warning", "&6"));
+    }
+
+    public static String getMessage(String path) {
+        XPBankPlugin plugin = XPBankPlugin.getPlugin(XPBankPlugin.class);
+        return format(plugin.getConfig().getString("messages." + path, path));
+    }
+
+    public static String format(String message) {
+        if (message == null)
+            return "";
+        return ChatColor.translateAlternateColorCodes('&', message);
     }
 
     public static void sendSuccess(CommandSender sender, String message) {
-        sender.sendMessage(PREFIX + SUCCESS + message);
+        sender.sendMessage(getPrefix() + getSuccessColor() + message);
     }
 
     public static void sendError(CommandSender sender, String message) {
-        sender.sendMessage(PREFIX + ERROR + message);
+        sender.sendMessage(getPrefix() + getErrorColor() + message);
     }
 
     public static void sendInfo(CommandSender sender, String message) {
-        sender.sendMessage(PREFIX + INFO + message);
+        sender.sendMessage(getPrefix() + getInfoColor() + message);
     }
 
     public static void sendWarning(CommandSender sender, String message) {
-        sender.sendMessage(PREFIX + WARNING + message);
+        sender.sendMessage(getPrefix() + getWarningColor() + message);
     }
 }

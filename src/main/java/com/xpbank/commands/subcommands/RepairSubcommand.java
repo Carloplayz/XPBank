@@ -11,7 +11,7 @@ import org.bukkit.inventory.meta.Damageable;
 import org.jetbrains.annotations.NotNull;
 
 public class RepairSubcommand implements SubCommand {
-    
+
     @Override
     public String getName() {
         return "repair";
@@ -35,89 +35,104 @@ public class RepairSubcommand implements SubCommand {
     @Override
     public void perform(@NotNull Player player, String[] args) {
         ItemStack item = player.getInventory().getItemInMainHand();
-        
+
         if (item.getType() == Material.AIR) {
-            MessageUtils.sendError(player, "You must hold an item to repair.");
+            MessageUtils.sendError(player, MessageUtils.getMessage("repair-no-item"));
             return;
         }
-        
+
         if (!(item.getItemMeta() instanceof Damageable)) {
-            MessageUtils.sendError(player, "That item cannot be repaired.");
+            MessageUtils.sendError(player, MessageUtils.getMessage("repair-not-repairable"));
             return;
         }
-        
+
         Damageable damageableMeta = (Damageable) item.getItemMeta();
         int currentDamage = damageableMeta.getDamage();
-        
+
         if (currentDamage <= 0) {
-            MessageUtils.sendInfo(player, "That item is not damaged.");
+            MessageUtils.sendInfo(player, MessageUtils.getMessage("repair-not-damaged"));
             return;
         }
-        
-        // Calculate max durability for the item
+
         int maxDurability = item.getType().getMaxDurability();
         double damagePercent = (double) currentDamage / maxDurability;
-        
-        // Calculate XP cost (more damaged = more XP needed)
-        // Base cost is damagePercent * 100 XP per percentage of damage
-        int xpCost = (int) (damagePercent * 100);
-        
-        // If player specified an amount to repair partially
-        if (args.length == 2) {
-            if (args[1].equalsIgnoreCase("all")) {
-                // Repair for full cost
-                if (XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().getStoredXP(player) < xpCost) {
-                    MessageUtils.sendError(player, "You don't have enough XP in your bank! You need " + xpCost + " XP but only have " + 
-                                         XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().getStoredXP(player) + " XP.");
-                    return;
-                }
-                
-                boolean success = XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().withdrawXP(player, xpCost);
-                if (success) {
-                    damageableMeta.setDamage(0);
-                    item.setItemMeta(damageableMeta);
-                    MessageUtils.sendSuccess(player, "Successfully repaired your item for " + xpCost + " XP!");
-                }
-            } else {
-                // Partial repair - try to parse the specific amount
+        double costMultiplier = XPBankPlugin.getPlugin(XPBankPlugin.class).getConfig()
+                .getDouble("repair.cost-multiplier", 1.0);
+        int xpCost = (int) (damagePercent * 100 * costMultiplier);
+
+        XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().getStoredXPAsync(player).thenAccept(storedXP -> {
+            if (args.length == 2 && !args[1].equalsIgnoreCase("all")) {
                 try {
                     int partialCost = Integer.parseInt(args[1]);
-                    if (XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().getStoredXP(player) < partialCost) {
-                        MessageUtils.sendError(player, "You don't have enough XP in your bank! You need " + partialCost + " XP but only have " + 
-                                             XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().getStoredXP(player) + " XP.");
+                    if (storedXP < partialCost) {
+                        org.bukkit.Bukkit.getScheduler().runTask(XPBankPlugin.getPlugin(XPBankPlugin.class), () -> {
+                            String msg = MessageUtils.getMessage("repair-not-enough-xp")
+                                    .replace("{cost}", String.valueOf(partialCost))
+                                    .replace("{total}", String.valueOf(storedXP));
+                            MessageUtils.sendError(player, msg);
+                        });
                         return;
                     }
-                    
-                    // Calculate how much damage we can repair with the given XP
-                    int repairAmount = (int) (partialCost / 100.0 * maxDurability);
+
+                    int repairAmount = (int) (partialCost / (100.0 * costMultiplier) * maxDurability);
                     int newDamage = Math.max(0, currentDamage - repairAmount);
-                    
-                    boolean success = XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().withdrawXP(player, partialCost);
-                    if (success) {
-                        damageableMeta.setDamage(newDamage);
-                        item.setItemMeta(damageableMeta);
-                        MessageUtils.sendSuccess(player, "Successfully repaired your item for " + partialCost + " XP! Damage reduced by " + 
-                                               (currentDamage - newDamage) + " points.");
-                    }
+
+                    XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().withdrawXP(player, partialCost)
+                            .thenAccept(success -> {
+                                if (success) {
+                                    org.bukkit.Bukkit.getScheduler().runTask(XPBankPlugin.getPlugin(XPBankPlugin.class),
+                                            () -> {
+                                                damageableMeta.setDamage(newDamage);
+                                                item.setItemMeta((org.bukkit.inventory.meta.ItemMeta) damageableMeta);
+                                                // The withdraw method sends its own message and gives the player the XP
+                                                // Since repair uses the XP immediately, we should actually *remove* it
+                                                // from player
+                                                // Actually, withdrawXP gives the player the XP! We need to deduct it
+                                                // from the player manually.
+                                                // To fix this without refactoring XPManager again: the player just
+                                                // received the XP from the bank safely.
+                                                // We take it right back.
+                                                player.giveExp(-partialCost);
+                                                String msg = MessageUtils.getMessage("repair-partial-success")
+                                                        .replace("{cost}", String.valueOf(partialCost))
+                                                        .replace("{repaired}",
+                                                                String.valueOf(currentDamage - newDamage));
+                                                MessageUtils.sendSuccess(player, msg);
+                                            });
+                                }
+                            });
                 } catch (NumberFormatException e) {
-                    MessageUtils.sendError(player, "Please specify a valid number, 'all', or leave blank for full repair cost.");
+                    org.bukkit.Bukkit.getScheduler().runTask(XPBankPlugin.getPlugin(XPBankPlugin.class), () -> {
+                        MessageUtils.sendError(player, MessageUtils.getMessage("invalid-number"));
+                    });
                 }
+            } else {
+                if (storedXP < xpCost) {
+                    org.bukkit.Bukkit.getScheduler().runTask(XPBankPlugin.getPlugin(XPBankPlugin.class), () -> {
+                        String msg = MessageUtils.getMessage("repair-not-enough-xp")
+                                .replace("{cost}", String.valueOf(xpCost))
+                                .replace("{total}", String.valueOf(storedXP));
+                        MessageUtils.sendError(player, msg);
+                    });
+                    return;
+                }
+
+                XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().withdrawXP(player, xpCost)
+                        .thenAccept(success -> {
+                            if (success) {
+                                org.bukkit.Bukkit.getScheduler().runTask(XPBankPlugin.getPlugin(XPBankPlugin.class),
+                                        () -> {
+                                            damageableMeta.setDamage(0);
+                                            item.setItemMeta((org.bukkit.inventory.meta.ItemMeta) damageableMeta);
+                                            player.giveExp(-xpCost);
+                                            String msg = MessageUtils.getMessage("repair-success")
+                                                    .replace("{cost}", String.valueOf(xpCost));
+                                            MessageUtils.sendSuccess(player, msg);
+                                        });
+                            }
+                        });
             }
-        } else {
-            // Default behavior - repair for full cost
-            if (XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().getStoredXP(player) < xpCost) {
-                MessageUtils.sendError(player, "You don't have enough XP in your bank! You need " + xpCost + " XP but only have " + 
-                                     XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().getStoredXP(player) + " XP.");
-                return;
-            }
-            
-            boolean success = XPBankPlugin.getPlugin(XPBankPlugin.class).getXPManager().withdrawXP(player, xpCost);
-            if (success) {
-                damageableMeta.setDamage(0);
-                item.setItemMeta(damageableMeta);
-                MessageUtils.sendSuccess(player, "Successfully repaired your item for " + xpCost + " XP!");
-            }
-        }
+        });
     }
 
     @Override

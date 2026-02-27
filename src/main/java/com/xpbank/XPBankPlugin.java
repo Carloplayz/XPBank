@@ -21,6 +21,9 @@ public class XPBankPlugin extends JavaPlugin {
 
         // Register commands
         getCommand("xpbank").setExecutor(new XPBankCommand(this));
+
+        // Register listeners
+        getServer().getPluginManager().registerEvents(new com.xpbank.listeners.XPDeathListener(this), this);
     }
 
     @Override
