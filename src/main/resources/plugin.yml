@@ -15,6 +15,13 @@ permissions:
   xpbank.use:
     description: Allows access to the XP Bank
     default: true
+    children:
+      xpbank.status: true
+      xpbank.deposit: true
+      xpbank.withdraw: true
+      xpbank.drop: true
+      xpbank.donate: true
+      xpbank.top: true
   xpbank.status:
     description: Allows checking XP status
     default: true

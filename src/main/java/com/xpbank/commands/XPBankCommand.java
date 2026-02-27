@@ -58,6 +58,11 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        if (!sender.hasPermission("xpbank.use")) {
+            MessageUtils.sendError(sender, MessageUtils.getMessage("no-permission"));
+            return true;
+        }
+
         Player player = (Player) sender;
 
         if (args.length == 0) {

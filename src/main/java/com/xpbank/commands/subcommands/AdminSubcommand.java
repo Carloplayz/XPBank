@@ -41,19 +41,14 @@ public class AdminSubcommand implements SubCommand {
 
         String action = args[1].toLowerCase();
         String targetName = args[2];
-        OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(targetName);
 
-        if (target == null) {
-            Player onlineTarget = Bukkit.getPlayerExact(targetName);
-            if (onlineTarget != null) {
-                target = onlineTarget;
-            } else {
-                target = Bukkit.getOfflinePlayer(targetName); // Get offline data if they ever logged in
-                if (!target.hasPlayedBefore() && !target.isOnline()) {
-                    MessageUtils.sendError(player, MessageUtils.getMessage("admin.player-not-found"));
-                    return;
-                }
-            }
+        // Bukkit.getOfflinePlayer handles both online and offline natively and creates
+        // data if missing
+        OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
+
+        if (!target.hasPlayedBefore() && !target.isOnline()) {
+            MessageUtils.sendError(player, MessageUtils.getMessage("admin.player-not-found"));
+            return;
         }
 
         if (action.equals("check")) {

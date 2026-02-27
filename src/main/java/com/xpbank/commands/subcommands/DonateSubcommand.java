@@ -44,18 +44,11 @@ public class DonateSubcommand implements SubCommand {
             return;
         }
 
-        OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(targetName);
-        if (target == null) {
-            Player onlineTarget = Bukkit.getPlayerExact(targetName);
-            if (onlineTarget != null) {
-                target = onlineTarget;
-            } else {
-                target = Bukkit.getOfflinePlayer(targetName);
-                if (!target.hasPlayedBefore() && !target.isOnline()) {
-                    MessageUtils.sendError(player, MessageUtils.getMessage("admin.player-not-found"));
-                    return;
-                }
-            }
+        OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
+
+        if (!target.hasPlayedBefore() && !target.isOnline()) {
+            MessageUtils.sendError(player, MessageUtils.getMessage("admin.player-not-found"));
+            return;
         }
 
         final OfflinePlayer finalTarget = target;
