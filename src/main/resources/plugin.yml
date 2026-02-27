@@ -9,7 +9,7 @@ website: https://github.com/Carloplayz/XPBank
 commands:
   xpbank:
     description: Main command for XP Bank plugin
-    usage: /xpbank <status|deposit|withdraw|drop|help>
+    usage: /xpbank <status|deposit|withdraw|drop|donate|top|help>
     aliases: [xp]
 permissions:
   xpbank.use:
@@ -26,4 +26,10 @@ permissions:
     default: true
   xpbank.drop:
     description: Allows dropping XP as orbs
+    default: true
+  xpbank.donate:
+    description: Allows donating banked XP to other players
+    default: true
+  xpbank.top:
+    description: Allows viewing the XP bank leaderboard
     default: true

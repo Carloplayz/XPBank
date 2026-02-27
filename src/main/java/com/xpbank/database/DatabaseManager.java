@@ -9,6 +9,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 public class DatabaseManager {
@@ -53,7 +55,7 @@ public class DatabaseManager {
         }
     }
 
-    public int getStoredXP(UUID playerUUID) {
+    public synchronized int getStoredXP(UUID playerUUID) {
         String query = "SELECT stored_xp FROM player_xp WHERE uuid = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(query)) {
@@ -74,7 +76,7 @@ public class DatabaseManager {
         }
     }
 
-    public void setStoredXP(UUID playerUUID, int amount) {
+    public synchronized void setStoredXP(UUID playerUUID, int amount) {
         String query = "INSERT OR REPLACE INTO player_xp (uuid, stored_xp) VALUES (?, ?)";
 
         try (PreparedStatement statement = connection.prepareStatement(query)) {
@@ -86,25 +88,56 @@ public class DatabaseManager {
         }
     }
 
-    public void addStoredXP(UUID playerUUID, int amount) {
-        int currentXP = getStoredXP(playerUUID);
-        setStoredXP(playerUUID, currentXP + amount);
+    public synchronized void addStoredXP(UUID playerUUID, int amount) {
+        String query = "UPDATE player_xp SET stored_xp = stored_xp + ? WHERE uuid = ?";
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            statement.setInt(1, amount);
+            statement.setString(2, playerUUID.toString());
+            int rowsAffected = statement.executeUpdate();
+            if (rowsAffected == 0) {
+                // If no rows were updated, it means the player isn't in DB yet. Create them.
+                setStoredXP(playerUUID, amount);
+            }
+        } catch (SQLException e) {
+            plugin.getLogger().severe("Failed to add stored XP for player " + playerUUID + ": " + e.getMessage());
+        }
     }
 
-    public boolean removeStoredXP(UUID playerUUID, int amount) {
-        int currentXP = getStoredXP(playerUUID);
-
-        if (currentXP >= amount) {
-            setStoredXP(playerUUID, currentXP - amount);
-            return true;
+    public synchronized boolean removeStoredXP(UUID playerUUID, int amount) {
+        String query = "UPDATE player_xp SET stored_xp = stored_xp - ? WHERE uuid = ? AND stored_xp >= ?";
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            statement.setInt(1, amount);
+            statement.setString(2, playerUUID.toString());
+            statement.setInt(3, amount);
+            int rowsAffected = statement.executeUpdate();
+            return rowsAffected > 0; // True if the deduction naturally occurred
+        } catch (SQLException e) {
+            plugin.getLogger().severe("Failed to remove stored XP for player " + playerUUID + ": " + e.getMessage());
+            return false;
         }
-
-        return false;
     }
 
     private void createPlayerEntry(UUID playerUUID) {
         // This will be handled by INSERT OR REPLACE in the setStoredXP method
         setStoredXP(playerUUID, 0);
+    }
+
+    public synchronized Map<UUID, Integer> getTopPlayers(int limit) {
+        Map<UUID, Integer> topPlayers = new LinkedHashMap<>();
+        String query = "SELECT uuid, stored_xp FROM player_xp ORDER BY stored_xp DESC LIMIT ?";
+
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            statement.setInt(1, limit);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    topPlayers.put(UUID.fromString(resultSet.getString("uuid")), resultSet.getInt("stored_xp"));
+                }
+            }
+        } catch (SQLException e) {
+            plugin.getLogger().severe("Failed to get top players: " + e.getMessage());
+        }
+
+        return topPlayers;
     }
 
     public java.util.concurrent.CompletableFuture<Integer> getStoredXPAsync(UUID playerUUID) {

@@ -1,6 +1,7 @@
 package com.xpbank.data;
 
 import com.xpbank.database.DatabaseManager;
+import java.util.Map;
 import java.util.UUID;
 
 public class PlayerXPData {
@@ -81,5 +82,14 @@ public class PlayerXPData {
 
     public java.util.concurrent.CompletableFuture<Boolean> hasStoredXPAsync(UUID playerId, int xp) {
         return databaseManager.getStoredXPAsync(playerId).thenApply(stored -> stored >= xp);
+    }
+
+    public java.util.concurrent.CompletableFuture<Map<UUID, Integer>> getTopPlayersAsync(int limit) {
+        java.util.concurrent.CompletableFuture<Map<UUID, Integer>> future = new java.util.concurrent.CompletableFuture<>();
+        org.bukkit.Bukkit.getScheduler()
+                .runTaskAsynchronously(com.xpbank.XPBankPlugin.getPlugin(com.xpbank.XPBankPlugin.class), () -> {
+                    future.complete(databaseManager.getTopPlayers(limit));
+                });
+        return future;
     }
 }

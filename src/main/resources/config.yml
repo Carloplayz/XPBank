@@ -7,11 +7,14 @@ settings:
   # The database file name (inside the plugin's data folder)
   database-filename: "xpbank.db"
 
-  # Admin permission required to use /xpbank admin commands
-  admin-permission: "xpbank.admin"
-
   # The minimum amount of XP required to deposit, withdraw, or drop
   minimum-transaction: 100
+
+  # Cooldown between running /xpbank commands (in seconds)
+  cooldown-seconds: 10
+
+  # Max number of players shown in /xpbank top command
+  top-limit: 10
 
 # Taxes
 taxes:
@@ -24,6 +27,9 @@ taxes:
   # Drop command independent tax
   drop-enabled: true
   drop-percentage: 0.10
+  # Donate command independent tax
+  donate-enabled: true
+  donate-percentage: 0.10
 
 # Death Penalty Settings
 death:
@@ -65,6 +71,15 @@ messages:
   drop-success: "Successfully dropped {amount} XP!"
   drop-success-taxed: "Successfully dropped {amount} XP (Taxed {tax} XP)!"
   drop-not-enough-xp: "You don't have enough XP to drop that much! You only have {total} XP."
+
+  donate-success: "Successfully donated {amount} XP to {target}."
+  donate-success-taxed: "Successfully donated {amount} XP to {target} (Taxed {tax} XP)."
+  donate-received: "&aYou have received {amount} XP from {sender}!"
+  donate-fail-not-enough: "You don't have enough XP in your bank to make this donation."
+
+  top-header: "&6--- &eTop XP Bankers &6---"
+  top-line: "&e{rank}. &f{player} &7- &a{amount} XP"
+  top-footer: "&6-----------------------"
 
   status:
     current: "Current XP: {xp}"

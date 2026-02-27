@@ -1,10 +1,13 @@
 package com.xpbank.commands;
 
 import com.xpbank.XPBankPlugin;
+
 import com.xpbank.commands.subcommands.AdminSubcommand;
 import com.xpbank.commands.subcommands.DepositSubcommand;
+import com.xpbank.commands.subcommands.DonateSubcommand;
 import com.xpbank.commands.subcommands.DropSubcommand;
 import com.xpbank.commands.subcommands.StatusSubcommand;
+import com.xpbank.commands.subcommands.TopSubcommand;
 import com.xpbank.commands.subcommands.WithdrawSubcommand;
 import com.xpbank.utils.MessageUtils;
 import org.bukkit.command.Command;
@@ -20,21 +23,26 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class XPBankCommand implements CommandExecutor, TabCompleter {
 
     private final XPBankPlugin plugin;
     private final Map<String, SubCommand> subCommands;
+    private final Map<UUID, Long> cooldowns;
 
     public XPBankCommand(XPBankPlugin plugin) {
         this.plugin = plugin;
         this.subCommands = new HashMap<>();
+        this.cooldowns = new HashMap<>();
 
         // Register subcommands
         registerSubCommand(new StatusSubcommand());
         registerSubCommand(new DepositSubcommand());
         registerSubCommand(new WithdrawSubcommand());
         registerSubCommand(new DropSubcommand());
+        registerSubCommand(new DonateSubcommand());
+        registerSubCommand(new TopSubcommand());
         registerSubCommand(new AdminSubcommand());
     }
 
@@ -62,6 +70,25 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
 
         if (subCommand != null) {
             if (subCommand.hasPermission(sender)) {
+
+                // Handle cooldowns (Admins bypass)
+                if (!player.hasPermission("xpbank.admin")) {
+                    int cooldownTime = plugin.getConfig().getInt("settings.cooldown-seconds", 10);
+                    if (cooldownTime > 0) {
+                        long currentTime = System.currentTimeMillis();
+                        if (cooldowns.containsKey(player.getUniqueId())) {
+                            long lastUsage = cooldowns.get(player.getUniqueId());
+                            long timeLeft = ((lastUsage + (cooldownTime * 1000L)) - currentTime) / 1000L;
+                            if (timeLeft > 0) {
+                                MessageUtils.sendError(player,
+                                        "You must wait " + timeLeft + " seconds before using another command.");
+                                return true;
+                            }
+                        }
+                        cooldowns.put(player.getUniqueId(), currentTime);
+                    }
+                }
+
                 subCommand.perform(player, args);
             } else {
                 MessageUtils.sendError(player, MessageUtils.getMessage("no-permission"));
@@ -110,6 +137,8 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
                     return Arrays.asList("all");
                 } else if (subCommand.getName().equals("admin")) {
                     return Arrays.asList("add", "remove", "set", "check");
+                } else if (subCommand.getName().equals("donate")) {
+                    return null; // suggest players
                 }
             }
         } else if (args.length == 3) {
