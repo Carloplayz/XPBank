@@ -10,6 +10,9 @@ settings:
   # Admin permission required to use /xpbank admin commands
   admin-permission: "xpbank.admin"
 
+  # The minimum amount of XP required to deposit, withdraw, or drop
+  minimum-transaction: 100
+
 # Taxes
 taxes:
   # Enable transaction taxes?
@@ -50,14 +53,17 @@ messages:
   invalid-number: "Please specify a valid positive number or 'all'."
 
   deposit-success: "Successfully deposited {amount} XP. You now have {total} XP in your bank."
+  deposit-success-taxed: "Successfully deposited {amount} XP (Taxed {tax} XP). You now have {total} XP in your bank."
   deposit-fail-not-enough-xp: "You don't have enough XP! You currently have {xp} XP."
   deposit-fail: "Failed to deposit XP due to an error."
 
   withdraw-success: "Successfully withdrew {amount} XP. You now have {total} XP remaining in your bank."
+  withdraw-success-taxed: "Successfully withdrew {amount} XP (Taxed {tax} XP). You now have {total} XP remaining in your bank."
   withdraw-fail-not-enough: "You don't have enough XP in your bank! You currently have {total} XP."
   withdraw-fail: "Failed to withdraw XP due to an error."
 
   drop-success: "Successfully dropped {amount} XP!"
+  drop-success-taxed: "Successfully dropped {amount} XP (Taxed {tax} XP)!"
   drop-not-enough-xp: "You don't have enough XP to drop that much! You only have {total} XP."
 
   status:
@@ -73,4 +79,3 @@ messages:
     set-success: "Set {target}'s bank XP to {amount}."
 
   death-penalty: "You lost {lost} banked XP upon death."
-  tax-deducted: "A {percentage}% tax ({tax} XP) was applied to your transaction."

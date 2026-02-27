@@ -27,6 +27,12 @@ public class XPManager {
      * @return CompletableFuture resolving to true if successful, false otherwise
      */
     public java.util.concurrent.CompletableFuture<Boolean> depositXP(Player player, int amount) {
+        int minTx = plugin.getConfig().getInt("settings.minimum-transaction", 100);
+        if (amount < minTx) {
+            MessageUtils.sendError(player, "The minimum amount for depositing XP is " + minTx + ".");
+            return java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+
         int currentXP = XPUtils.getCurrentExp(player);
 
         if (currentXP < amount) {
@@ -43,23 +49,24 @@ public class XPManager {
         final int netDeposit = amount - taxAmount;
 
         // Remove XP from player synchronously safely
-        player.giveExp(-amount);
+        XPUtils.setTotalExperience(player, currentXP - amount);
 
         return playerXPData.addStoredXPAsync(player.getUniqueId(), netDeposit).thenCompose(v -> {
             return playerXPData.getStoredXPAsync(player.getUniqueId());
         }).thenApply(totalStored -> {
             org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
                 if (taxAmount > 0) {
-                    String taxMsg = MessageUtils.getMessage("tax-deducted")
-                            .replace("{percentage}", String.valueOf(taxPercentage * 100))
-                            .replace("{tax}", String.valueOf(taxAmount));
-                    MessageUtils.sendWarning(player, taxMsg);
+                    String msg = MessageUtils.getMessage("deposit-success-taxed")
+                            .replace("{amount}", String.valueOf(netDeposit))
+                            .replace("{tax}", String.valueOf(taxAmount))
+                            .replace("{total}", String.valueOf(totalStored));
+                    MessageUtils.sendSuccess(player, msg);
+                } else {
+                    String msg = MessageUtils.getMessage("deposit-success")
+                            .replace("{amount}", String.valueOf(netDeposit))
+                            .replace("{total}", String.valueOf(totalStored));
+                    MessageUtils.sendSuccess(player, msg);
                 }
-
-                String msg = MessageUtils.getMessage("deposit-success")
-                        .replace("{amount}", String.valueOf(netDeposit))
-                        .replace("{total}", String.valueOf(totalStored));
-                MessageUtils.sendSuccess(player, msg);
             });
             return true;
         }).exceptionally(ex -> {
@@ -79,6 +86,12 @@ public class XPManager {
      * @return CompletableFuture resolving to true if successful, false otherwise
      */
     public java.util.concurrent.CompletableFuture<Boolean> withdrawXP(Player player, int amount) {
+        int minTx = plugin.getConfig().getInt("settings.minimum-transaction", 100);
+        if (amount < minTx) {
+            MessageUtils.sendError(player, "The minimum amount for withdrawing XP is " + minTx + ".");
+            return java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+
         return playerXPData.hasStoredXPAsync(player.getUniqueId(), amount).thenCompose(hasEnough -> {
             if (!hasEnough) {
                 return playerXPData.getStoredXPAsync(player.getUniqueId()).thenApply(total -> {
@@ -103,16 +116,17 @@ public class XPManager {
                             player.giveExp(netWithdraw);
 
                             if (taxAmount > 0) {
-                                String taxMsg = MessageUtils.getMessage("tax-deducted")
-                                        .replace("{percentage}", String.valueOf(taxPercentage * 100))
-                                        .replace("{tax}", String.valueOf(taxAmount));
-                                MessageUtils.sendWarning(player, taxMsg);
+                                String msg = MessageUtils.getMessage("withdraw-success-taxed")
+                                        .replace("{amount}", String.valueOf(netWithdraw))
+                                        .replace("{tax}", String.valueOf(taxAmount))
+                                        .replace("{total}", String.valueOf(total));
+                                MessageUtils.sendSuccess(player, msg);
+                            } else {
+                                String msg = MessageUtils.getMessage("withdraw-success")
+                                        .replace("{amount}", String.valueOf(netWithdraw))
+                                        .replace("{total}", String.valueOf(total));
+                                MessageUtils.sendSuccess(player, msg);
                             }
-
-                            String msg = MessageUtils.getMessage("withdraw-success")
-                                    .replace("{amount}", String.valueOf(netWithdraw))
-                                    .replace("{total}", String.valueOf(total));
-                            MessageUtils.sendSuccess(player, msg);
                         });
                         return true;
                     });

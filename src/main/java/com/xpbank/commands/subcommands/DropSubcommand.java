@@ -55,6 +55,12 @@ public class DropSubcommand implements SubCommand {
             return;
         }
 
+        int minTx = XPBankPlugin.getPlugin(XPBankPlugin.class).getConfig().getInt("settings.minimum-transaction", 100);
+        if (amount < minTx) {
+            MessageUtils.sendError(player, "The minimum amount for dropping XP is " + minTx + ".");
+            return;
+        }
+
         int currentXP = XPUtils.getCurrentExp(player);
 
         boolean taxEnabled = XPBankPlugin.getPlugin(XPBankPlugin.class).getConfig().getBoolean("taxes.drop-enabled",
@@ -72,22 +78,22 @@ public class DropSubcommand implements SubCommand {
         }
 
         // Deduct the total cost (amount + tax) natively from player's base XP
-        player.giveExp(-totalCost);
+        XPUtils.setTotalExperience(player, currentXP - totalCost);
 
         // Spawn XP orb
         ExperienceOrb orb = player.getWorld().spawn(player.getLocation(), ExperienceOrb.class);
         orb.setExperience(amount);
 
         if (taxAmount > 0) {
-            String taxMsg = MessageUtils.getMessage("tax-deducted")
-                    .replace("{percentage}", String.valueOf(taxPercentage * 100))
+            String msg = MessageUtils.getMessage("drop-success-taxed")
+                    .replace("{amount}", String.valueOf(amount))
                     .replace("{tax}", String.valueOf(taxAmount));
-            MessageUtils.sendWarning(player, taxMsg);
+            MessageUtils.sendSuccess(player, msg);
+        } else {
+            String msg = MessageUtils.getMessage("drop-success")
+                    .replace("{amount}", String.valueOf(amount));
+            MessageUtils.sendSuccess(player, msg);
         }
-
-        String msg = MessageUtils.getMessage("drop-success")
-                .replace("{amount}", String.valueOf(amount));
-        MessageUtils.sendSuccess(player, msg);
     }
 
     @Override

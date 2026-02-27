@@ -51,7 +51,7 @@ public class XPUtils {
      * @param exp The experience points to convert
      * @return The number of levels
      */
-    
+
     public static int getLevelForExp(long exp) {
         if (exp >= 1395) { // T32 = 1395
             // Solved for L from T = 4.5L^2 - 162.5L + 2220
@@ -69,7 +69,7 @@ public class XPUtils {
      * Calculates the experience needed to go from one level to another
      *
      * @param fromLevel Starting level
-     * @param toLevel Ending level
+     * @param toLevel   Ending level
      * @return Experience needed
      */
     public static long getExpNeededForLevelRange(int fromLevel, int toLevel) {
@@ -88,5 +88,31 @@ public class XPUtils {
      */
     public static int getExpToNextLevel(Player player) {
         return player.getExpToLevel();
+    }
+
+    /**
+     * Accurately sets the player's total experience natively.
+     * Bukkit's giveExp with negative values often fails to decrease levels,
+     * so this mathematically subtracts levels.
+     * 
+     * @param player The player
+     * @param exp    The target XP points
+     */
+    public static void setTotalExperience(Player player, int exp) {
+        if (exp < 0) {
+            exp = 0;
+        }
+
+        int level = getLevelForExp(exp);
+        int expForLevel = (int) getExpAtLevel(level);
+        int remainder = exp - expForLevel;
+
+        player.setLevel(level);
+        player.setExp(0f);
+        player.setTotalExperience(exp);
+
+        if (player.getExpToLevel() > 0) {
+            player.setExp((float) remainder / player.getExpToLevel());
+        }
     }
 }
