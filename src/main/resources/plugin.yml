@@ -9,7 +9,7 @@ website: https://github.com/Carloplayz
 commands:
   xpbank:
     description: Main command for XP Bank plugin
-    usage: /xpbank <status|deposit|withdraw|repair|help>
+    usage: /xpbank <status|deposit|withdraw|drop|help>
     aliases: [xp]
 permissions:
   xpbank.use:
@@ -24,6 +24,6 @@ permissions:
   xpbank.withdraw:
     description: Allows withdrawing XP
     default: true
-  xpbank.repair:
-    description: Allows repairing items with XP
+  xpbank.drop:
+    description: Allows dropping XP as orbs
     default: true

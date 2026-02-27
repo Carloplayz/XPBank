@@ -3,7 +3,7 @@ package com.xpbank.commands;
 import com.xpbank.XPBankPlugin;
 import com.xpbank.commands.subcommands.AdminSubcommand;
 import com.xpbank.commands.subcommands.DepositSubcommand;
-import com.xpbank.commands.subcommands.RepairSubcommand;
+import com.xpbank.commands.subcommands.DropSubcommand;
 import com.xpbank.commands.subcommands.StatusSubcommand;
 import com.xpbank.commands.subcommands.WithdrawSubcommand;
 import com.xpbank.utils.MessageUtils;
@@ -34,7 +34,7 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
         registerSubCommand(new StatusSubcommand());
         registerSubCommand(new DepositSubcommand());
         registerSubCommand(new WithdrawSubcommand());
-        registerSubCommand(new RepairSubcommand());
+        registerSubCommand(new DropSubcommand());
         registerSubCommand(new AdminSubcommand());
     }
 
@@ -106,7 +106,7 @@ public class XPBankCommand implements CommandExecutor, TabCompleter {
 
             if (subCommand != null) {
                 if (subCommand.getName().equals("deposit") || subCommand.getName().equals("withdraw")
-                        || subCommand.getName().equals("repair")) {
+                        || subCommand.getName().equals("drop")) {
                     return Arrays.asList("all");
                 } else if (subCommand.getName().equals("admin")) {
                     return Arrays.asList("add", "remove", "set", "check");
